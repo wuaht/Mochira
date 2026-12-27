@@ -10,7 +10,17 @@ Compare the file digest with SHA256SUMS on the same Release. The 49 states inclu
 
 ## Windows x64
 
-Run Setup for your account. Applying the scheme and starting at sign-in are optional. For portable use, extract the ZIP to a permanent folder, assign cursor files in Mouse → Pointers and run Mochira.exe. Right-click the tray icon for version, language, startup, About and Exit. The app adds visual feedback without replacing the system pointer. If the tray icon is missing, check hidden icons. Before moving or deleting a portable copy, turn off startup, exit and select another scheme. Exit before uninstalling Setup through Settings. An unchanged active scheme is restored from backup.
+Run Setup for your account. Applying the scheme and starting at sign-in are optional. For portable use, extract the ZIP to a permanent folder, assign cursor files in Mouse → Pointers and run Mochira.exe. Right-click the tray icon for version, language, startup, cursor size, rotation, click sound and its volume, the Hamster Wheel medal, About and Exit. While any of the five mouse buttons is held, the app renders the tint, scaling and drag rotation into the system cursors and then reloads your scheme. The pointer is never hidden. Cursors drawn by individual applications stay unchanged. If the tray icon is missing, check hidden icons. Before moving or deleting a portable copy, turn off startup, exit and select another scheme. Exit before uninstalling Setup through Settings. An unchanged active scheme is restored from backup.
+
+### Cursor effects
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Cursor size | 100 % | 50 to 200 %, relative to osu!lazer. Lasts while the app runs. Windows keeps the system size. |
+| Rotate while dragging | On | The cursor turns with the drag direction, like in osu!lazer. |
+| Click sound | Off | Plays osu!lazer's click sound on press and, more quietly, on release. |
+| Sound volume | 100 % | 10 to 100 %. Applies to the click and medal sounds. |
+| Hamster Wheel medal | On | Turn the cursor 100 full times in one drag and let go. The splash with its own sound appears once per app start, even with the click sound off. Clicks pass through. Needs rotation. |
 
 ## Linux · Xcursor
 
@@ -49,6 +59,7 @@ Independent code permits internal business use and free modified binaries withou
 - Code — LicenseRef-Malsora-1.0
 - Art — CC BY-NC-SA 4.0
 - ppy/osu-resources — CC BY-NC 4.0
+- ppy/osu — MIT
 - Docs — CC BY-SA 4.0
 - Mutter — GPL-2.0-or-later
 
@@ -67,4 +78,4 @@ Identify parties and authority, versions, functions, channels, fees, term, affec
 
 1.0 is the initial release.
 
-Malsa (dm192) & contributors · AI assistance — OpenAI ChatGPT (Codex)
+Malsa (dm192) & contributors · Fork — worte · AI assistance — OpenAI ChatGPT (Codex), Anthropic Claude (Claude Code)

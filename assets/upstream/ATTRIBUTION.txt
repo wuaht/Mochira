@@ -6,3 +6,20 @@ Adaptation: original RGBA source embedded at multiple sizes, with transparent pa
 Xcursor hotspots, and separate overlays in composite states.
 The other vector artwork was drawn for this theme. The bundle includes the licensed
 menu sprite, so do not treat the whole bundle as commercially licensed.
+
+Click sound of the Windows app:
+ppy/osu-resources contributors, osu.Game.Resources/Samples/UI/cursor-tap.wav
+https://github.com/ppy/osu-resources/blob/d59e825576c8458869f6d936f488916006f4cce8/osu.Game.Resources/Samples/UI/cursor-tap.wav
+Licensed CC BY-NC 4.0: https://creativecommons.org/licenses/by-nc/4.0/
+Adaptation: embedded as raw samples. Pitch, volume and balance vary on playback.
+
+Medal splash of the Windows app ("Hamster Wheel"):
+ppy/osu-resources contributors
+https://github.com/ppy/osu-resources/blob/d59e825576c8458869f6d936f488916006f4cce8/assets/medals/base/medal-purple.svg
+https://github.com/ppy/osu-resources/blob/d59e825576c8458869f6d936f488916006f4cce8/assets/medals/purple/all-secret-hamsterwheel.svg
+https://github.com/ppy/osu-resources/blob/d59e825576c8458869f6d936f488916006f4cce8/osu.Game.Resources/Textures/MedalSplash/disc-spin.png
+https://github.com/ppy/osu-resources/blob/d59e825576c8458869f6d936f488916006f4cce8/osu.Game.Resources/Textures/MedalSplash/medal-glow.png
+https://github.com/ppy/osu-resources/blob/d59e825576c8458869f6d936f488916006f4cce8/osu.Game.Resources/Samples/MedalSplash/medal-get.mp3
+Licensed CC BY-NC 4.0: https://creativecommons.org/licenses/by-nc/4.0/
+Adaptation: medal rendered from its SVG layers and combined with the glow, images
+converted to raw pixels, metadata removed from the sound.

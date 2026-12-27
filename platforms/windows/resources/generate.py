@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import wave
 from PIL import Image
 
 BASE = Path(__file__).resolve().parents[1]
@@ -55,9 +56,34 @@ def generate(version):
         for k in ('start','notice','launch','apply','close'):
             strings.append(f'{tag.replace("-","")}.{k}={lang[k]}')
     Path('build/messages.iss').write_text('\n'.join(strings)+'\n',encoding='utf-8-sig')
+    with wave.open('assets/upstream/cursor-tap.wav') as tap:
+        assert tap.getparams()[:3] == (2, 2, 44100)
+        Path('build/cursor-tap.pcm').write_bytes(tap.readframes(tap.getnframes()))
+    # Raw images spare the app an image decoder. The spinner is plain black.
+    upstream = Path('assets/upstream')
+    Path('build/spin.raw').write_bytes(
+        Image.open(upstream/'disc-spin.png').convert('RGBA').getchannel('A').tobytes())
+    # The @2x glow lies over the medal, which lazer draws at .41 scale.
+    side = (454, 481)
+    medal = Image.new('RGBA', side)
+    art = Image.open(upstream/'medal-hamsterwheel.png').convert('RGBA')
+    art = art.resize([round(v * .41 * side[0]/186) for v in art.size], Image.Resampling.LANCZOS)
+    medal.alpha_composite(art, ((side[0]-art.width)//2, (side[1]-art.height)//2))
+    medal.alpha_composite(Image.open(upstream/'medal-glow.png').convert('RGBA').resize(
+        side, Image.Resampling.LANCZOS))
+    Path('build/medal.raw').write_bytes(medal.convert('RGBa').tobytes('raw', 'BGRa'))
+    mp3 = (upstream/'medal-get.mp3').read_bytes()
+    assert mp3[:3] == b'ID3'
+    tag = 10 + sum((b & 127) << s for b, s in zip(mp3[6:10], (21, 14, 7, 0)))
+    assert mp3[tag:tag+3] == bytes.fromhex('fffbd0')
+    Path('build/medal.mp3').write_bytes(mp3[tag:])
     numeric = version.split('-')[0]
     Path('build/app.rc').write_text(f'''1 ICON "mochira.ico"
 2 ICON "tray.ico"
+3 RCDATA "cursor-tap.pcm"
+4 RCDATA "spin.raw"
+5 RCDATA "medal.raw"
+6 RCDATA "medal.mp3"
 1 VERSIONINFO
  FILEVERSION {numeric.replace(".",",")},0
  PRODUCTVERSION {numeric.replace(".",",")},0

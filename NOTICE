@@ -8,6 +8,26 @@ CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
 Changes: cropped padding, scaled, assigned hotspots, added badges and
 converted to desktop formats. Preserve attribution, links and change notices.
 
+Click sound (Windows app): ppy/osu-resources contributors, cursor-tap.wav
+https://github.com/ppy/osu-resources/blob/d59e825576c8458869f6d936f488916006f4cce8/osu.Game.Resources/Samples/UI/cursor-tap.wav
+CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+Changes: embedded as raw samples. Pitch, volume and balance vary on playback.
+
+Medal splash (Windows app): ppy/osu-resources contributors, "Hamster Wheel"
+https://github.com/ppy/osu-resources/blob/d59e825576c8458869f6d936f488916006f4cce8/assets/medals/base/medal-purple.svg
+https://github.com/ppy/osu-resources/blob/d59e825576c8458869f6d936f488916006f4cce8/assets/medals/purple/all-secret-hamsterwheel.svg
+https://github.com/ppy/osu-resources/blob/d59e825576c8458869f6d936f488916006f4cce8/osu.Game.Resources/Textures/MedalSplash/disc-spin.png
+https://github.com/ppy/osu-resources/blob/d59e825576c8458869f6d936f488916006f4cce8/osu.Game.Resources/Textures/MedalSplash/medal-glow.png
+https://github.com/ppy/osu-resources/blob/d59e825576c8458869f6d936f488916006f4cce8/osu.Game.Resources/Samples/MedalSplash/medal-get.mp3
+CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+Changes: medal rendered from its SVG layers and combined with the glow, images
+converted to raw pixels, metadata removed from the sound.
+
+Cursor and medal animations (Windows app): adapted from osu!lazer
+https://github.com/ppy/osu
+MIT, Copyright (c) ppy Pty Ltd. See licenses/third-party/osu-MIT.txt.
+Changes: rewritten in C for Windows system cursors and an OpenGL overlay.
+
 Other original designs: Malsa and contributors, CC BY-NC-SA 4.0
 https://creativecommons.org/licenses/by-nc-sa/4.0/
 Original documentation: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/

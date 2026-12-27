@@ -10,7 +10,17 @@
 
 ## Windows x64
 
-執行安裝器即可為當前使用者安裝。應用方案和開機自啟均可選。便攜版請解壓到固定目錄，在“滑鼠 → 指標”中指定檔案，再執行 Mochira.exe。右鍵托盤圖示可檢視版本、切換語言和自啟、開啟關於或退出。程式疊加視覺反饋，系統指標保持可見。找不到圖示時檢查隱藏區域。移動或刪除便攜版前先關閉自啟、退出並切換方案。安裝版先退出再從設定解除安裝，仍完整使用本方案時會恢復備份。
+執行安裝器即可為當前使用者安裝。應用方案和開機自啟均可選。便攜版請解壓到固定目錄，在“滑鼠 → 指標”中指定檔案，再執行 Mochira.exe。右鍵托盤圖示可檢視版本、切換語言、自啟、游標大小、旋轉、點擊音效及音量、Hamster Wheel 獎章、開啟關於或退出。按住五個滑鼠按鍵中的任意一個時，程式將著色、縮放和拖曳旋轉直接繪製到系統游標中，結束後重新載入目前方案，指標始終可見。應用自繪的游標保持不變。找不到圖示時檢查隱藏區域。移動或刪除便攜版前先關閉自啟、退出並切換方案。安裝版先退出再從設定解除安裝，仍完整使用本方案時會恢復備份。
+
+### 游標效果
+
+| 設定 | 預設 | 作用 |
+| --- | --- | --- |
+| 游標大小 | 100 % | 50 至 200 %，以 osu!lazer 為基準，僅在程式執行時生效。選擇 Windows 可保留系統大小。 |
+| 拖曳時旋轉 | 開啟 | 游標隨拖曳方向旋轉，與 osu!lazer 相同。 |
+| 點擊音效 | 關閉 | 按下時播放 osu!lazer 的點擊音效，放開時音量較小。 |
+| 音效音量 | 100 % | 10 至 100 %，同時用於點擊音效和獎章音效。 |
+| Hamster Wheel 獎章 | 開啟 | 一次拖曳中旋轉滿 100 圈後放開，會顯示帶音效的獎章畫面，每次啟動程式僅一次，關閉點擊音效時也會播放。點擊可穿透。需要開啟旋轉。 |
 
 ## Linux · Xcursor
 
@@ -49,6 +59,7 @@ python3 scripts/build.py linux --target auto --version 1.2.3
 - Code — LicenseRef-Malsora-1.0
 - Art — CC BY-NC-SA 4.0
 - ppy/osu-resources — CC BY-NC 4.0
+- ppy/osu — MIT
 - Docs — CC BY-SA 4.0
 - Mutter — GPL-2.0-or-later
 
@@ -67,4 +78,4 @@ SPDX-License-Identifier: LicenseRef-Malsora-1.0
 
 1.0 為首版。
 
-Malsa (dm192) & contributors · AI assistance — OpenAI ChatGPT (Codex)
+Malsa (dm192) & contributors · Fork — worte · AI assistance — OpenAI ChatGPT (Codex), Anthropic Claude (Claude Code)

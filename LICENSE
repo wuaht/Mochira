@@ -8,9 +8,11 @@ no-sale license, not MIT or an OSI-approved open source license.
 Exceptions take precedence over that default:
 * Original artwork, including vector designs embedded in the generator and
   the Mochira icon: CC BY-NC-SA 4.0.
-* Upstream menu cursor and its adaptations: CC BY-NC 4.0. See NOTICE and
+* Upstream menu cursor, medal, sounds and adaptations: CC BY-NC 4.0. See NOTICE and
   assets/upstream/ATTRIBUTION.txt. Original artwork terms apply only to
   separable contributions. No new restriction is imposed on upstream works.
+* Animation code of the Windows app adapted from osu!lazer: MIT, Copyright (c)
+  ppy Pty Ltd. See licenses/third-party/osu-MIT.txt.
 * Original documentation: CC BY-SA 4.0, excluding marks, artwork, code,
   legal instruments and third-party material.
 * Mutter patches, patched Mutter and derived upstream code: GPL-2.0-or-later.

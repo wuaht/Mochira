@@ -1,9 +1,11 @@
-// A click-through visual only. No mouse hooks, cursor replacement or input injection.
+// Renders the feedback into the system cursors themselves, so it moves with the
+// pointer. No mouse hooks, hidden pointer or input injection.
 #define UNICODE
 #define _UNICODE
 #define _WIN32_WINNT 0x0A00
 #include <windows.h>
 #include <shellapi.h>
+#include <dwmapi.h>
 #include <math.h>
 #include <stdint.h>
 
@@ -12,10 +14,26 @@
 enum { TRAY = WM_APP + 1 };
 static NOTIFYICONDATAW tray;
 static HDC canvas;
-static uint32_t *pixels;
+static volatile LONG quitting;
+#include "sound.h"
+#include "medal.h"
 #include "tray.h"
 
+static const struct { WORD id; const wchar_t *name; } roles[] = {
+    {32512,L"Arrow"}, {32513,L"IBeam"}, {32514,L"Wait"}, {32515,L"Crosshair"},
+    {32516,L"UpArrow"}, {32631,L"NWPen"}, {32642,L"SizeNWSE"}, {32643,L"SizeNESW"},
+    {32644,L"SizeWE"}, {32645,L"SizeNS"}, {32646,L"SizeAll"}, {32648,L"No"},
+    {32649,L"Hand"}, {32650,L"AppStarting"}, {32651,L"Help"}, {32671,L"Pin"},
+    {32672,L"Person"}};
+enum { ROLES = sizeof(roles)/sizeof(*roles) };
+// Large images of the user's scheme. Width 0 marks roles without one.
+static Shape originals[ROLES];
+// Roles that do not show their resting image.
+static BOOL touched[ROLES], dirty;
+
 // GetIconInfo returns private GDI bitmaps, but the cursor handle stays borrowed.
+// shortcut: animated cursors yield their first frame, so the busy ring pauses
+// during a click. Step through DrawIconEx frames if that matters.
 static BOOL read_shape(HCURSOR cursor, Shape *s) {
     ICONINFO icon = {0};
     BITMAP bm;
@@ -33,91 +51,192 @@ static BOOL read_shape(HCURSOR cursor, Shape *s) {
     BITMAPINFO format = {.bmiHeader = {.biSize = sizeof(BITMAPINFOHEADER),
         .biWidth = w, .biHeight = -h, .biPlanes = 1, .biBitCount = 32,
         .biCompression = BI_RGB}};
-    static uint32_t raw[2 * MAX_CURSOR * MAX_CURSOR];
-    int any = 0;
-    if (icon.hbmColor && bm.bmBitsPixel == 32 &&
-        GetDIBits(canvas, icon.hbmColor, 0, h, raw, &format, DIB_RGB_COLORS) == h) {
-        for (int i = 0; i < w*h; ++i) {
-            s->alpha[i] = raw[i] >> 24;
-            any |= s->alpha[i];
-        }
+    static uint32_t mask[2 * MAX_CURSOR * MAX_CURSOR];
+    uint32_t any = 0;
+    if (icon.hbmColor) {
+        if (GetDIBits(canvas, icon.hbmColor, 0, h, s->pixel, &format, DIB_RGB_COLORS) != h)
+            goto done;
+        if (bm.bmBitsPixel == 32)
+            for (int i = 0; i < w*h; ++i) any |= s->pixel[i] >> 24;
     }
     if (!any) {
         // Legacy masks have AND on top and XOR below for monochrome cursors.
+        // Inverting pixels have no colour of their own and are drawn black.
         int rows = icon.hbmColor ? h : 2*h;
         format.bmiHeader.biHeight = -rows;
         format.bmiHeader.biSizeImage = 0;
         if (!icon.hbmMask ||
-            GetDIBits(canvas, icon.hbmMask, 0, rows, raw, &format, DIB_RGB_COLORS) != rows)
+            GetDIBits(canvas, icon.hbmMask, 0, rows, mask, &format, DIB_RGB_COLORS) != rows)
             goto done;
         for (int i = 0; i < w*h; ++i) {
-            s->alpha[i] = !(raw[i] & 255) || (!icon.hbmColor && (raw[i+w*h] & 255)) ? 255 : 0;
-            any |= s->alpha[i];
+            BOOL and = mask[i] & 255, xor = !icon.hbmColor && (mask[i+w*h] & 255);
+            uint32_t rgb = icon.hbmColor ? s->pixel[i] & 0xffffff : xor && !and ? 0xffffff : 0;
+            s->pixel[i] = and && !xor ? 0 : 0xff000000 | rgb;
+            any |= s->pixel[i];
         }
     }
-    if (any) {
-        prepare(s);
-        ok = TRUE;
-    }
+    ok = any != 0;
 done:
     if (icon.hbmMask) DeleteObject(icon.hbmMask);
     if (icon.hbmColor) DeleteObject(icon.hbmColor);
     return ok;
 }
 
-static void tick(HWND hwnd) {
-    static Pulse pulse;
-    static Shape shape;
-    static HCURSOR cached;
-    static double refreshed;
-    static BOOL settled;
-    int buttons = (GetAsyncKeyState(VK_LBUTTON) & 0x8000 ? 1 : 0) |
-                  (GetAsyncKeyState(VK_RBUTTON) & 0x8000 ? 2 : 0);
-    LARGE_INTEGER ticks, frequency;
-    QueryPerformanceCounter(&ticks);
-    QueryPerformanceFrequency(&frequency);
-    double now = ticks.QuadPart * 1000. / frequency.QuadPart;
-    CURSORINFO info = {.cbSize = sizeof(info)};
-    if (!advance(&pulse, buttons, now) || !GetCursorInfo(&info) ||
-        !(info.flags & CURSOR_SHOWING) || (info.flags & CURSOR_SUPPRESSED) || !info.hCursor)
-        goto hide;
-
-    // Refresh even when stationary: a handle can be reused or change at a DPI boundary.
-    BOOL changed = info.hCursor != cached || now - refreshed >= 200.;
-    if (changed) {
-        if (!read_shape(info.hCursor, &shape)) goto hide;
-        cached = info.hCursor;
-        refreshed = now;
+static BOOL replace(int role, const Shape *s) {
+    BITMAPV5HEADER format = {.bV5Size = sizeof(format), .bV5Width = s->width,
+        .bV5Height = -s->height, .bV5Planes = 1, .bV5BitCount = 32,
+        .bV5Compression = BI_BITFIELDS, .bV5RedMask = 0xff0000, .bV5GreenMask = 0xff00,
+        .bV5BlueMask = 0xff, .bV5AlphaMask = 0xff000000};
+    void *bits;
+    BOOL ok = FALSE;
+    ICONINFO icon = {.fIcon = FALSE, .xHotspot = s->hot_x, .yHotspot = s->hot_y};
+    icon.hbmColor = CreateDIBSection(NULL, (BITMAPINFO *)&format, DIB_RGB_COLORS, &bits, NULL, 0);
+    icon.hbmMask = CreateBitmap(s->width, s->height, 1, 1, NULL);
+    if (icon.hbmColor && icon.hbmMask) {
+        CopyMemory(bits, s->pixel, sizeof(*s->pixel) * s->width * s->height);
+        HCURSOR cursor = CreateIconIndirect(&icon);
+        // On success the system owns and destroys the cursor.
+        ok = cursor && SetSystemCursor(cursor, roles[role].id);
+        if (cursor && !ok) DestroyCursor(cursor);
     }
-    POINT dst = {info.ptScreenPos.x - shape.hot_x - PAD,
-                 info.ptScreenPos.y - shape.hot_y - PAD};
-    if (settled && !changed && pulse.light == 1. && buttons) {
-        SetWindowPos(hwnd, NULL, dst.x, dst.y, 0, 0, SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOZORDER);
-        return;
-    }
-    SIZE size = {shape.width + PAD*2, shape.height + PAD*2};
-    POINT origin = {0, 0};
-    BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
-    render(&shape, &pulse, pixels);
-    if (!UpdateLayeredWindow(hwnd, NULL, &dst, &size, canvas, &origin, 0, &blend, ULW_ALPHA))
-        goto hide;
-    if (!IsWindowVisible(hwnd)) ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-    settled = buttons && pulse.light == 1.;
-    return;
-hide:
-    if (IsWindowVisible(hwnd)) ShowWindow(hwnd, SW_HIDE);
-    cached = NULL;
-    settled = FALSE;
+    if (icon.hbmColor) DeleteObject(icon.hbmColor);
+    if (icon.hbmMask) DeleteObject(icon.hbmMask);
+    return ok;
 }
 
-static LRESULT CALLBACK handler(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
-    switch (msg) {
-    case WM_NCHITTEST: return HTTRANSPARENT;
-    case WM_MOUSEACTIVATE: return MA_NOACTIVATE;
-    case WM_TIMER: tick(hwnd); return 0;
-    case WM_DESTROY: KillTimer(hwnd, 1); return 0;
+// Loads the scheme's file at the given size. Windows picks the closest image.
+static HCURSOR load_file(int role, int side, BOOL animated) {
+    wchar_t path[MAX_PATH];
+    DWORD bytes = sizeof(path);
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Control Panel\\Cursors", roles[role].name,
+                     RRF_RT_REG_SZ, NULL, path, &bytes) != ERROR_SUCCESS || !path[0]) return NULL;
+    int length = lstrlenW(path);
+    if (animated && (length < 4 || lstrcmpiW(path+length-4, L".ani"))) return NULL;
+    return LoadImageW(NULL, path, IMAGE_CURSOR, side, side, LR_LOADFROMFILE);
+}
+
+// lazer draws its cursor 30.7 units large, including the margin of our images.
+static int chosen_size(void) {
+    return (int)(GetSystemMetrics(SM_CYSCREEN) / 768. * 30.7 * size / 100. + .5);
+}
+
+// Shows every touched cursor at rest: the user's scheme as Windows loads it, or
+// the chosen size. Fails on the secure desktop, then the next tick tries again.
+static void rest(void) {
+    if (!dirty) return;
+    if (!size || quitting) {
+        if (!SystemParametersInfoW(SPI_SETCURSORS, 0, NULL, 0)) return;
+        ZeroMemory(touched, sizeof(touched));
+        dirty = FALSE;
+        return;
     }
-    return DefWindowProcW(hwnd, msg, w, l);
+    static const Pulse still = {.scale = 1.};
+    static Shape frame;
+    dirty = FALSE;
+    for (int i = 0; i < ROLES; ++i) {
+        if (!touched[i]) continue;
+        // Windows scales animated cursors itself, which keeps them moving.
+        HCURSOR moving = load_file(i, chosen_size(), TRUE);
+        if (moving) {
+            touched[i] = !SetSystemCursor(moving, roles[i].id);
+            if (touched[i]) DestroyCursor(moving);
+        } else {
+            render(&originals[i], &still, &frame);
+            touched[i] = !replace(i, &frame);
+        }
+        dirty |= touched[i];
+    }
+}
+
+// Reads the user's scheme again after a start, a changed scheme or a new size.
+static void prepare(void) {
+    if (!InterlockedExchange(&reload, 0)) return;
+    if (!SystemParametersInfoW(SPI_SETCURSORS, 0, NULL, 0)) {
+        InterlockedExchange(&reload, 1);
+        return;
+    }
+    dirty = FALSE;
+    for (int i = 0; i < ROLES; ++i) {
+        Shape *s = &originals[i];
+        HCURSOR live = LoadCursorW(NULL, MAKEINTRESOURCEW(roles[i].id));
+        touched[i] = FALSE;
+        if (!live || !read_shape(live, s)) {
+            s->width = 0;
+            continue;
+        }
+        int shown = size ? chosen_size() : s->width;
+        // Shrinking a large image keeps rotated edges sharp.
+        HCURSOR file = load_file(i, min(max(shown, 96), MAX_CURSOR), FALSE);
+        if (!file || !read_shape(file, s)) read_shape(live, s);
+        if (file) DestroyCursor(file);
+        s->ratio = (double)s->width / shown;
+        if (size) touched[i] = dirty = TRUE;
+    }
+}
+
+// One frame. Returns whether an animation is running.
+static BOOL tick(int buttons, POINT at, HCURSOR current, double now) {
+    static Pulse pulse;
+    static Shape frame;
+    static HCURSOR shown;
+    static double scale, light, angle;
+    double unit = GetSystemMetrics(SM_CYSCREEN) / 768.;
+    pulse.fixed = !turning;
+    BOOL running = advance(&pulse, buttons, now, at.x / unit, at.y / unit);
+    // The client does not reveal lazer's condition. Players report 100 turns.
+    if (pulse.spins >= 100. && medal) unlock();
+    pulse.spins = 0.;
+    if (!running) {
+        prepare();
+        rest();
+        shown = NULL;
+        return FALSE;
+    }
+    // Cursors owned by an application cannot be replaced and stay as they are.
+    int role = 0;
+    while (role < ROLES && LoadCursorW(NULL, MAKEINTRESOURCEW(roles[role].id)) != current) ++role;
+    if (!current || role == ROLES || !originals[role].width) return TRUE;
+    if (current == shown && scale == pulse.scale && light == pulse.light && angle == pulse.angle)
+        return TRUE;
+    render(&originals[role], &pulse, &frame);
+    if (replace(role, &frame)) touched[role] = dirty = TRUE;
+    shown = current;
+    scale = pulse.scale;
+    light = pulse.light;
+    angle = pulse.angle;
+    return TRUE;
+}
+
+// A separate thread keeps animating while the tray menu runs its modal loop.
+static DWORD WINAPI animate(void *unused) {
+    (void)unused;
+    LARGE_INTEGER ticks, frequency;
+    QueryPerformanceFrequency(&frequency);
+    canvas = CreateCompatibleDC(NULL);
+    POINT at = {0, 0};
+    int previous = 0;
+    while (!quitting) {
+        static const int keys[] = {VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2};
+        int buttons = 0;
+        for (int i = 0; i < 5; ++i) buttons |= (GetAsyncKeyState(keys[i]) & 0x8000 ? 1 : 0) << i;
+        QueryPerformanceCounter(&ticks);
+        CURSORINFO info = {.cbSize = sizeof(info)};
+        BOOL visible = GetCursorInfo(&info) && info.flags == CURSOR_SHOWING;
+        if (visible) at = info.ptScreenPos;
+        if (sound && visible && buttons != previous && (!buttons || buttons & ~previous)) {
+            double x = (at.x - GetSystemMetrics(SM_XVIRTUALSCREEN)) /
+                       (double)GetSystemMetrics(SM_CXVIRTUALSCREEN);
+            tap(buttons ? 1. : .8, fmax(-.6, fmin(.6, (2.*x - 1.) * .6)));
+        }
+        previous = buttons;
+        // DwmFlush waits for the next screen refresh.
+        if (!tick(buttons, at, visible ? info.hCursor : NULL,
+                  ticks.QuadPart * 1000. / frequency.QuadPart) || FAILED(DwmFlush())) Sleep(10);
+    }
+    dirty = TRUE;
+    rest();
+    DeleteDC(canvas);
+    return 0;
 }
 
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE prev, LPSTR cmd, int show) {
@@ -125,21 +244,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE prev, LPSTR cmd, int show) {
     HANDLE mutex = CreateMutexW(NULL, FALSE, L"Local\\OsuOutlinePulse");
     if (!mutex || GetLastError() == ERROR_ALREADY_EXISTS) return 1;
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    WNDCLASSW cls = {.lpfnWndProc = handler, .hInstance = instance, .lpszClassName = L"MochiraOverlay"};
-    if (!RegisterClassW(&cls)) return 1;
-    HWND hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT |
-                                WS_EX_TOPMOST | WS_EX_TOOLWINDOW, cls.lpszClassName,
-                                L"Mochira", WS_POPUP, 0, 0, SIDE, SIDE,
-                                NULL, NULL, instance, NULL);
-    BITMAPINFO bitmap = {.bmiHeader = {.biSize = sizeof(BITMAPINFOHEADER), .biWidth = SIDE,
-        .biHeight = -SIDE, .biPlanes = 1, .biBitCount = 32, .biCompression = BI_RGB}};
-    canvas = CreateCompatibleDC(NULL);
-    HBITMAP dib = CreateDIBSection(canvas, &bitmap, DIB_RGB_COLORS, (void **)&pixels, NULL, 0);
-    if (!hwnd || !canvas || !dib) return 1;
-    HGDIOBJ old = SelectObject(canvas, dib);
-    overlay = hwnd;
-    cls.lpszClassName = L"MochiraTray";
-    cls.lpfnWndProc = owner;
+    WNDCLASSW cls = {.lpfnWndProc = owner, .hInstance = instance, .lpszClassName = L"MochiraTray"};
     cls.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1));
     if (!RegisterClassW(&cls)) return 1;
     HWND control = CreateWindowExW(WS_EX_TOOLWINDOW,cls.lpszClassName,L"Mochira",
@@ -149,6 +254,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE prev, LPSTR cmd, int show) {
     StringCchPrintfW(command,MAX_PATH+4,L"\"%ls\"",exe);
     taskbar = RegisterWindowMessageW(L"TaskbarCreated");
     language();
+    load();
     tray.cbSize = sizeof(tray);
     tray.hWnd = control;
     tray.uID = 1;
@@ -156,12 +262,17 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE prev, LPSTR cmd, int show) {
     tray.uCallbackMessage = TRAY;
     tray.hIcon = LoadImageW(instance,MAKEINTRESOURCEW(2),IMAGE_ICON,GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),LR_SHARED);
     lstrcpyW(tray.szTip, L"Mochira " VERSION);
-    if (!SetTimer(hwnd, 1, 10, NULL) || !Shell_NotifyIconW(NIM_ADD, &tray)) return 1;
+    if (!Shell_NotifyIconW(NIM_ADD, &tray)) return 1;
+    HANDLE thread = CreateThread(NULL, 0, animate, NULL, 0, NULL);
+    if (!thread) {
+        Shell_NotifyIconW(NIM_DELETE, &tray);
+        return 1;
+    }
     MSG msg;
     while (GetMessageW(&msg, NULL, 0, 0) > 0) DispatchMessageW(&msg);
-    SelectObject(canvas, old);
-    DeleteObject(dib);
-    DeleteDC(canvas);
+    InterlockedExchange(&quitting, 1);
+    WaitForSingleObject(thread, INFINITE);
+    CloseHandle(thread);
     CloseHandle(mutex);
     return 0;
 }

@@ -75,3 +75,6 @@ tray = embedded_icons('tray', tray_sizes)
 for n in tray_sizes:
     assert (app[n] == tray[n]) == (n <= 32)
 print('PASS: embedded app and tray icons, including dedicated small artwork')
+for name, size in (('cursor-tap.pcm',12032),('spin.raw',754*756),('medal.raw',454*481*4),('medal.mp3',239907)):
+    data = (root/'build'/name).read_bytes()
+    assert len(data) == size and data in executable, name
