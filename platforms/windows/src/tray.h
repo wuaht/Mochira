@@ -162,7 +162,7 @@ static void menu(HWND hwnd) {
     else if (selected == MEDAL) save(hwnd,L"Medal",!medal);
     else if (selected == ABOUT) about(hwnd);
     else if (selected == PROJECT) {
-        if ((INT_PTR)ShellExecuteW(hwnd,L"open",L"https://github.com/dm192/Osu-Outline-Complete",
+        if ((INT_PTR)ShellExecuteW(hwnd,L"open",L"https://github.com/wuaht/Mochira",
                                   NULL,NULL,SW_SHOW) <= 32) fail(hwnd);
     } else if (selected == LICENSES) {
         wchar_t relative[100];

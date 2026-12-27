@@ -6,7 +6,7 @@
 
 같은 Release의 SHA256SUMS와 대조하십시오. 49개 상태 중 대기와 백그라운드 작업은 48프레임으로 움직입니다. 테마만으로는 클릭에 반응하지 않습니다.
 
-[GitHub Releases](https://github.com/dm192/Osu-Outline-Complete/releases) · `sha256sum <file>` · `Get-FileHash <file>`
+[GitHub Releases](https://github.com/wuaht/Mochira/releases) · `sha256sum <file>` · `Get-FileHash <file>`
 
 ## Windows x64
 

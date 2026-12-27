@@ -6,7 +6,7 @@
 
 同じ Release の SHA256SUMS と照合してください。49 状態のうち待機とバックグラウンド処理は 48 フレームで動きます。テーマ単体ではクリックに反応しません。
 
-[GitHub Releases](https://github.com/dm192/Osu-Outline-Complete/releases) · `sha256sum <file>` · `Get-FileHash <file>`
+[GitHub Releases](https://github.com/wuaht/Mochira/releases) · `sha256sum <file>` · `Get-FileHash <file>`
 
 ## Windows x64
 

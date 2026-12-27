@@ -7,8 +7,8 @@
 AppId={{A9E86012-4EAA-48DD-8175-A119FA2B19D4}
 AppName=Mochira
 AppVersion={#AppVer}
-AppPublisher=Malsa (dm192) and contributors
-AppPublisherURL=https://github.com/dm192/Osu-Outline-Complete
+AppPublisher=worte (fork of Mochira by Malsa (dm192) and contributors)
+AppPublisherURL=https://github.com/wuaht/Mochira
 DefaultDirName={localappdata}\Programs\Mochira
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible

@@ -6,7 +6,7 @@
 
 Mochira brings an outlined pointer and 48 companion states to Linux and Windows. The waiting cursors animate at about 60 frames per second. Click feedback is optional and separate from the theme.
 
-## Choose a [release download](https://github.com/dm192/Osu-Outline-Complete/releases)
+## Choose a [release download](https://github.com/wuaht/Mochira/releases)
 
 | Platform | Files | What to expect |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Compared with the [original Mochira](https://github.com/dm192/Mochira), the Wind
 - Optional click sound with adjustable volume
 - The Hamster Wheel medal: turn the cursor 100 times in one drag and let go
 
-Size, rotation, sound, volume and medal are set in the tray menu. The guides above describe each setting. The release downloads belong to the original project and do not include these additions. To get them, [build from source](docs/en/README.md#build-and-contribute).
+Size, rotation, sound, volume and medal are set in the tray menu. The guides above describe each setting.
 
 ## Before you install
 

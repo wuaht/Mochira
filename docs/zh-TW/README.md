@@ -6,7 +6,7 @@
 
 對照同一 Release 的 SHA256SUMS 校驗檔案。49 種狀態中，等待與後臺忙碌採用 48 幀動畫。只安裝主題不會產生點選反饋。
 
-[GitHub Releases](https://github.com/dm192/Osu-Outline-Complete/releases) · `sha256sum <file>` · `Get-FileHash <file>`
+[GitHub Releases](https://github.com/wuaht/Mochira/releases) · `sha256sum <file>` · `Get-FileHash <file>`
 
 ## Windows x64
 
